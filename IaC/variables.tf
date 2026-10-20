@@ -29,17 +29,17 @@ variable "subscription_id" {
 variable "os_type" {
   type        = string
   default     = "Linux"
-  description = "Operating system type for the service plans."  
+  description = "Operating system type for the service plans."
 }
 
 variable "sql_admin_login" {
   type        = string
-  description = "SQL Server administrator login."  
+  description = "SQL Server administrator login."
 }
 
 variable "sql_admin_password" {
   type        = string
-  description = "SQL Server administrator password."  
+  description = "SQL Server administrator password."
 }
 
 variable "hristo_ip_address" {
@@ -55,13 +55,13 @@ variable "groq_api_key" {
 variable "developer_object_id" {
   type        = string
   description = "Azure AD Object ID of the developer to be added as SQL Admin in the group."
-  
+
 }
 
 variable "ci_cd_sp_id" {
   type        = string
   description = "Service Principal ID for CI/CD pipeline to be added as SQL Admin in the group."
-  
+
 }
 
 variable "smtp_host" {
@@ -122,4 +122,22 @@ variable "crawler_image_tag" {
 variable "alert_email" {
   type        = string
   description = "Email address that receives Azure Monitor alert notifications (SQL DTU/workers, App CPU, HTTP 5xx)."
+}
+
+variable "web_log_level" {
+  type        = string
+  default     = "Warning"
+  description = "Default ILogger level for Events.Web (Logging__LogLevel__Default). Set to \"Information\" temporarily when debugging - it multiplies Log Analytics ingestion cost."
+}
+
+variable "log_daily_quota_gb" {
+  type        = number
+  default     = 0.2
+  description = "Daily ingestion cap for the shared Log Analytics workspace (GB). ~0.16 GB/day keeps within the 5 GB/month free allowance; -1 = no cap."
+}
+
+variable "app_insights_sampling_percentage" {
+  type        = number
+  default     = 25
+  description = "Application Insights ingestion sampling percentage (100 = keep everything)."
 }

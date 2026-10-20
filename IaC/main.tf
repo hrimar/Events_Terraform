@@ -58,6 +58,10 @@ resource "azurerm_linux_web_app" "web_app" {
     "Smtp__UseTls"                          = var.smtp_use_tls
     "ASPNETCORE_ENVIRONMENT"                = local.environment
     "APPLICATIONINSIGHTS_CONNECTION_STRING" = azurerm_application_insights.web_insights.connection_string
+    # Overrides appsettings "Logging:LogLevel:Default" (Information). Information-level logs
+    # (mostly EF Core "Executed DbCommand") were the largest Log Analytics cost (AppTraces ~5 GB/month).
+    # Set to "Information" temporarily when debugging.
+    "Logging__LogLevel__Default" = var.web_log_level
   }
 
   tags = local.tags
@@ -331,6 +335,9 @@ resource "azurerm_log_analytics_workspace" "crawler_logs" {
   location            = azurerm_resource_group.rg.location
   sku                 = "PerGB2018"
   retention_in_days   = 30
+  # Hard cost ceiling: ingestion stops for the rest of the day (UTC) once reached.
+  # Covers the App Insights tables too, since web_insights is workspace-based.
+  daily_quota_gb = var.log_daily_quota_gb
 
   tags = local.tags
 }
@@ -437,12 +444,18 @@ resource "azurerm_application_insights" "web_insights" {
   resource_group_name = azurerm_resource_group.rg.name
   workspace_id        = azurerm_log_analytics_workspace.crawler_logs.id
   application_type    = "web"
+  # Ingestion sampling - mainly cuts AppDependencies (one row per SQL query).
+  # Exceptions are never sampled out by Azure Monitor.
+  sampling_percentage = var.app_insights_sampling_percentage
 
   tags = local.tags
 }
 
-# Sends App Service HTTP/console/application logs to Log Analytics, queryable
-# via KQL (the same way crawler container logs already are).
+# Sends App Service HTTP logs to Log Analytics, queryable via KQL (the same way
+# crawler container logs already are). AppServiceConsoleLogs and AppServiceAppLogs
+# were removed: they duplicated the ILogger output Application Insights already
+# stores in AppTraces (~5.4 GB/month of duplicates). AllMetrics was removed too:
+# platform metrics (used by the alerts below) are kept by Azure for free anyway.
 resource "azurerm_monitor_diagnostic_setting" "web_app_logs" {
   name                       = "${local.app_name}-diagnostics"
   target_resource_id         = azurerm_linux_web_app.web_app.id
@@ -452,16 +465,11 @@ resource "azurerm_monitor_diagnostic_setting" "web_app_logs" {
     category = "AppServiceHTTPLogs"
   }
 
-  enabled_log {
-    category = "AppServiceConsoleLogs"
-  }
-
-  enabled_log {
-    category = "AppServiceAppLogs"
-  }
-
-  enabled_metric {
+  # Explicitly off: omitting enabled_metric does not disable it (the attribute is computed).
+  # Uses the deprecated `metric` block because `enabled_metric` has no on/off flag.
+  metric {
     category = "AllMetrics"
+    enabled  = false
   }
 }
 
