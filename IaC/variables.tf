@@ -113,6 +113,24 @@ variable "claude_api_key" {
   sensitive   = true
 }
 
+variable "translation_enabled" {
+  type        = bool
+  description = "Turns on the AI translation of upcoming event titles and descriptions into English in the crawler job (GS-REQ-010)."
+  default     = false
+}
+
+variable "translation_model" {
+  type        = string
+  description = "Claude model used by the crawler job for the English translation (GS-REQ-010)."
+  default     = "claude-haiku-5-5"
+}
+
+variable "translation_max_run_minutes" {
+  type        = number
+  description = "Time budget in minutes of the translation step of one crawler run; caps the nightly cost (GS-REQ-010)."
+  default     = 25
+}
+
 variable "crawler_image_tag" {
   type        = string
   description = "Docker image tag for the crawler job. Updated on each deployment."

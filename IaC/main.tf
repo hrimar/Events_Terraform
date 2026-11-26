@@ -65,6 +65,12 @@ resource "azurerm_linux_web_app" "web_app" {
   }
 
   tags = local.tags
+
+  # Azure adds this tag itself when Application Insights is linked to the Web App (it powers the portal's
+  # Application Insights blade). It is not in local.tags, so without this every plan would try to remove it.
+  lifecycle {
+    ignore_changes = [tags["hidden-link: /app-insights-resource-id"]]
+  }
 }
 
 # Apex custom domain (go-sofia.com) - free Azure Managed Certificate + SNI binding.
@@ -359,7 +365,7 @@ resource "azurerm_container_app_job" "crawler_job" {
   location                     = azurerm_resource_group.rg.location
   container_app_environment_id = azurerm_container_app_environment.cae.id
 
-  replica_timeout_in_seconds = 1800 # 30 min max — crawler typically finishes in ~10 min
+  replica_timeout_in_seconds = 3600 # 60 min max — above the crawler's own limits (function 55 min, host.json 58 min); crawling and processing take ~15-20 min, the translation step uses up to translation_max_run_minutes of the rest
   replica_retry_limit        = 1
 
   schedule_trigger_config {
@@ -413,6 +419,19 @@ resource "azurerm_container_app_job" "crawler_job" {
       env {
         name  = "Groq__ApiKey"
         value = var.groq_api_key
+      }
+      # English translation of upcoming events (GS-REQ-010); uses Claude__ApiKey above
+      env {
+        name  = "Translation__Enabled"
+        value = tostring(var.translation_enabled)
+      }
+      env {
+        name  = "Translation__Model"
+        value = var.translation_model
+      }
+      env {
+        name  = "Translation__MaxRunMinutes"
+        value = tostring(var.translation_max_run_minutes)
       }
     }
   }
