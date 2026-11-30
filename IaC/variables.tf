@@ -100,6 +100,12 @@ variable "display_name" {
   type        = string
   description = "Display name for SMTP."
 }
+# GS-REQ-011: receives the "New submitted event" e-mails from the "Add event" form. Optional in the app: when empty,
+# the notices go to smtp_from_address. Kept separate so the admin mailbox can change without a new deployment.
+variable "event_submissions_admin_email" {
+  type        = string
+  description = "Admin e-mail for the notices about events sent from the \"Add event\" form."
+}
 
 variable "crawler_sql_connection_string" {
   type        = string

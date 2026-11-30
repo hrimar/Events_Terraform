@@ -48,14 +48,15 @@ resource "azurerm_linux_web_app" "web_app" {
   app_settings = {
     "BlobStorage__Uri"                      = azurerm_storage_account.events_storage.primary_blob_endpoint
     "Smtp__From"                            = var.smtp_from_address
-    "Smtp_DisplayName"                      = var.display_name
+    "Smtp__DisplayName"                     = var.display_name
     "Smtp__Host"                            = var.smtp_host
     "Smtp__Port"                            = var.smtp_port
     "Smtp__UserName"                        = var.smtp_username
     "Smtp__Password"                        = var.smtp_password
     "Smtp__UseDefaultCredentials"           = var.use_default_credentials
     "Smtp__UseSsl"                          = var.smtp_use_ssl
-    "Smtp__UseTls"                          = var.smtp_use_tls
+    "Smtp__UseStartTls"                     = var.smtp_use_tls
+    "EventSubmissions__AdminEmail"          = var.event_submissions_admin_email
     "ASPNETCORE_ENVIRONMENT"                = local.environment
     "APPLICATIONINSIGHTS_CONNECTION_STRING" = azurerm_application_insights.web_insights.connection_string
     # Overrides appsettings "Logging:LogLevel:Default" (Information). Information-level logs
